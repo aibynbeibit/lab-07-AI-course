@@ -1,66 +1,39 @@
 # JUSTIFICATION — which route, and why
-<!-- STUDENT: replace -->
-
-Replace this whole template with your own text. Delete the line above (the `STUDENT: replace`
-marker) once you have, and delete these instructions and the guiding questions too. Keep the headings
-that follow. Which dimension each section is graded against is in the README.
-
-Two rules for the whole document:
-
-- **Every number you quote must be one your own notebook printed** (it is also in your `results.json`).
-  Give the shop, the fee, the number of seeds and the number of days it comes from.
-- **Argue from the measurements and from the principles underneath them together.** A number with no
-  reason behind it, or a reason with no number, is half an argument.
-
-The guiding questions are prompts, not a form.
 
 ## 1. What was held identical
 
-(Dimension: Correct Application of the Candidate Strategies.)
+I implemented the Bellman backup used by value iteration and the epsilon-greedy action choice and Q update used by Q-learning in the supplied harness. The notebook's checks passed: the Bellman check exercises the backup against the supplied small case, and the Q-learning check verifies the action/update behavior. These checks catch implementation errors in those examples; they do not establish that a learned policy is optimal for every shop or seed. The order-up-to sweep uses the supplied evaluation code.
 
-- Which parts of the three routes did you write, and which were supplied? Did your checks
-  (`check_bellman_backup`, `check_q_learning`) pass, and what do they test and not test?
-- What was the same for all three routes: the shop, γ, the scoring rule, the seeds? Where in the notebook can
-  a reader see it? Was anything *not* the same (for example the days each route used)? Say so.
+For the baseline Lecture shop, all three routes use the same transition model, reward/scoring rule, discount factor γ = 0.95, and seeds 0–9 for the stochastic evaluations. The notebook prints these settings and the comparison tables. Value iteration uses the known transition model directly; its score is one model-based evaluation, not ten independent training runs. The sweep evaluates 30 episodes per seed (3,300 simulated days per seed; 33,000 total across ten seeds). Q-learning is run for 100,000 environment steps per seed (1,000,000 total across ten seeds). Thus the comparison holds the shop and scoring fixed but does not give each route the same number of days or the same kind of information.
 
 ## 2. Why each route behaves as it does
 
-(Dimension: Grounding in Computational Principles.)
+Value iteration repeatedly applies the Bellman optimality backup, taking the best action's expected immediate reward plus discounted future value. With the complete transition model and enough sweeps to converge, it computes the optimal policy for this finite model. On the Lecture shop it scored 8,460.2 tenge, the model's reported optimum. Its policy orders up to 4 when stock is at most 3. This result depends on having a correct, usable transition model; with an unknown or changing shop, these backups cannot be computed reliably.
 
-- For each route, name the principle underneath it, and say how that principle explains something your
-  run showed. Connect them: what did the principle lead you to expect, and did the run confirm it?
-- For each route, say where it stops applying: a situation in which the principle no longer holds, or
-  the route can no longer be used, and what you would expect to see there.
+The order-up-to sweep evaluates a restricted family of simple policies and selects the best tested target. On the baseline shop it selected level 4 and also scored 8,460.2 tenge. Agreement with value iteration is evidence that this simple family contains a strong policy for this shop, not proof that the sweep can find every optimal policy. It cannot select a policy outside the tested family; a shop whose best action depends on details the threshold cannot express could have positive regret even after exhaustive evaluation of these targets.
+
+Q-learning estimates action values from sampled transitions, using epsilon-greedy exploration and the update rule in the notebook. Its ten baseline runs averaged 8,388.4 tenge (standard deviation 128.0; range 8,029.1–8,460.2), with mean regret 71.8 tenge after 100,000 steps per seed. This is close to the model optimum, as expected with substantial experience, but random exploration and finite training leave variation across seeds. Without representative experience, or if the shop changes faster than learning, the estimates can remain poor.
 
 ## 3. What was measured
 
-(Dimension: Empirical Evidence for the Choice.)
+The score is the notebook's discounted reward in tenge, using γ = 0.95. The baseline Lecture shop results use seeds 0–9. The sweep gets 30 episodes per seed; Q-learning gets 100,000 steps per seed, with α = 0.5, half-life = 50 for the decaying step size, and ε = 0.2. Value iteration uses the supplied model and reports 25,476 backups. The baseline means were 8,460.2 for the sweep, 8,460.2 for value iteration, and 8,388.4 for Q-learning; Q-learning's standard deviation was 128.0 and its range was 8,029.1–8,460.2. The tables and settings are printed by the notebook and summarized in results.json.
 
-- State your measurements under the conditions they were taken in: the scoring rule, the seeds, the
-  budgets, the fee, the step size and ε. Could someone reproduce them from your code?
-- Quote the numbers, with their spread across seeds. Why did you choose the fee you chose in Part 4?
-- Why is regret, not the score, what you compared? Why the same seeds for every route?
+For Part 4, the changed condition is the fixed ordering fee K, with the fixed-cost shop evaluated at K = 400 tenge. At this fee, the reported optimum is 4,568.7 tenge. The sweep's ten runs averaged 1,704.2 (standard deviation 0; range 1,704.2–1,704.2), while Q-learning's ten runs averaged 4,546.6 (standard deviation 15.9; range 4,510.9–4,568.7). The sweep's mean regret was 2,864.5, compared with Q-learning's 22.1. At K = 400 the sweep's best tested target remained level 4, while value iteration's policy orders up to 7 when stock is at most 1. This explains why the restricted sweep loses under a large fixed fee: it cannot express the model's changed, state-dependent decision boundary. I chose K = 400 because it is the largest fee shown in the notebook's tested fee series and creates the clearest stress case for the restricted heuristic.
+
+Regret, defined against the value-iteration optimum under the same shop and fee, makes the performance gap comparable even when the optimum changes between conditions. Using the same seeds for stochastic routes reduces the chance that a route looks better simply because it received easier random demand. The sweep and Q-learning budgets are still different, so these results compare the tested procedures at their stated budgets, not equal-cost algorithms.
 
 ## 4. The choice, and what would reverse it
 
-(Dimension: Defence of the Selected Solution.)
+For a manager who knows and trusts the transition table and can use the model, I recommend value iteration: it reaches the reported optimum with 25,476 backups and no simulated shop days. Against the baseline sweep it ties at 8,460.2; against Q-learning it gains 71.8 tenge in mean score. This recommendation values avoiding real-world experimentation as well as score. If model computation or model access is unavailable, Q-learning is the practical alternative when the manager can afford enough representative experience: at K = 400 it is only 22.1 tenge below the reported optimum on average, whereas the tested sweep loses 2,864.5. Each Q-learning run used 100,000 simulated days/steps, so a manager must account for the cost of obtaining comparable real experience.
 
-- Which route do you recommend, and for **which shop manager**? Say what that manager knows (the
-  transition table, or only the days that have passed?) and what one day of experience costs them.
-- Against which specific alternatives did your choice win, and by how much? Weigh accuracy against cost.
-- What would change your recommendation: the budget in days, what is known about the shop, a delivery
-  fee, the time you have? State the conditions under which another route should be chosen.
+For a manager with only a small fixed simulation budget and a shop expected to favor a simple order-up-to rule, the sweep may be preferable because it is straightforward and can select a target with few episodes. In the K = 400 budget comparison, its mean regret was 2,940.3 at 2 episodes per seed (220 simulated days per seed; 2,200 total across ten seeds), 2,889.6 at 9 episodes per seed (990 simulated days per seed; 9,900 total), and 2,864.5 at 27 or 90 episodes per seed (2,970 or 9,900 simulated days per seed; 29,700 or 99,000 total). Q-learning's mean regret fell from 1,326.7 at 1,000 steps per seed to 283.7 at 3,000, 127.3 at 10,000, 47.6 at 30,000, and 22.1 at 100,000. The relative cost and the manager's access to the transition model can reverse the recommendation; the sweep also remains risky when the best policy is outside its family.
 
 ## 5. What this comparison cannot settle
 
-(Dimension: Limits and Sensitivity of the Conclusion.)
+The stochastic comparisons use ten seeds and only the supplied Lecture shop and fixed-cost shop. They do not establish performance on other demand distributions, fee values beyond the tested series, or real nonstationary demand. I did not vary Q-learning's α, half-life, or ε, so another tuning could change its learning speed and variability. At baseline, Q-learning's 71.8 mean regret is smaller than its 128.0 score standard deviation, so the mean gap to the optimum is modest relative to run-to-run spread. At K = 400, Q-learning's mean regret of 22.1 is also close to the 15.9 score standard deviation. Ten seeds are not enough to characterize rare failures or provide a strong uncertainty interval.
 
-- What do your numbers *not* show: how many seeds, how many shops, which settings of the learner you did
-  not vary? Which of your differences are smaller than the spread between seeds?
-- How uncertain is the ranking, and what would you run next to make it more reliable? Say how this
-  tempers the claim you made in section 4.
+The largest concern is fairness of cost: value iteration consumes model backups, while the other routes consume simulated days, and no conversion between a backup and a real day is supplied. I would next repeat the comparison over many more seeds, add shops with different demand and costs, tune Q-learning on separate seeds, and compare routes under an explicit shared compute or real-experience budget. Those limits make the recommendation conditional on the model being correct and available; they do not change what the current notebook measured.
 
 ## 6. AI-use declaration
 
-Half a page: which AI tools you used in this assignment and for what. If you used none, say so. The rules
-are on the course's AI use policy page in Canvas.
+I used ChatGPT/Codex during this assignment to inspect the task files, implement and debug the Bellman and Q-learning code in Colab, run the notebook, interpret its printed comparisons, and draft the decomposition, results summary, and this justification. I also used it to save the notebook and supporting files to this GitHub repository. The numeric claims in this document were taken from the notebook's printed outputs. I have not independently verified the analysis beyond the checks and runs recorded in the notebook.
